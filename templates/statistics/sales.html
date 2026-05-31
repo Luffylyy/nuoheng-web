@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block page_title %}销售统计{% endblock %}
+
+{% block content %}
+<!-- Filters -->
+<div class="card mb-3">
+    <div class="card-header"><i class="bi bi-funnel"></i> 筛选条件</div>
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label">开始日期</label>
+                <input type="date" class="form-control" name="date_from" value="{{ date_from }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">截止日期</label>
+                <input type="date" class="form-control" name="date_to" value="{{ date_to }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">货柜</label>
+                <select class="form-select" name="container_id">
+                    <option value="">全部</option>
+                    {% for c in containers %}
+                    <option value="{{ c.id }}" {% if container_id|string==c.id|string %}selected{% endif %}>{{ c.container_no }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">所属小组</label>
+                <select class="form-select" name="partner_group_container">
+                    <option value="">全部</option>
+                    {% for g in partner_groups %}
+                    <option value="{{ g.id }}" {% if partner_group_container|string==g.id|string %}selected{% endif %}>{{ g.group_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">小组</label>
+                <select class="form-select" name="partner_id">
+                    <option value="">全部</option>
+                    {% for p in partners %}
+                    <option value="{{ p.id }}" {% if partner_id|string==p.id|string %}selected{% endif %}>{{ p.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">客户名称</label>
+                <input type="text" class="form-control" name="customer_name" value="{{ customer_name }}" placeholder="模糊搜索">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">付款状态</label>
+                <select class="form-select" name="payment_status">
+                    <option value="">全部</option>
+                    <option value="已付款" {% if payment_status=='已付款' %}selected{% endif %}>已付款</option>
+                    <option value="未付款" {% if payment_status=='未付款' %}selected{% endif %}>未付款</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">货物名称</label>
+                <input type="text" class="form-control" name="goods_name" value="{{ goods_name }}" placeholder="模糊搜索">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search"></i> 查询</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="stat-card stat-card-blue">
+            <div class="label">销售总额</div>
+            <div class="number">¥{{ '%.0f'|format(total_amount) }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card stat-card-red">
+            <div class="label">总成本</div>
+            <div class="number">¥{{ '%.0f'|format(total_cost) }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="label">总利润</div>
+            <div class="number text-{{ 'success' if total_profit >= 0 else 'danger' }}">¥{{ '%.0f'|format(total_profit) }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card stat-card-purple">
+            <div class="label">未付款总价</div>
+            <div class="number text-warning">¥{{ '%.0f'|format(total_unpaid) }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Data Table -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>销售明细 <span class="badge bg-secondary">{{ items|length }} 条</span></span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive" style="max-height:600px;overflow-y:auto;">
+            <table class="table table-compact table-hover mb-0 table-sticky-header">
+                <thead>
+                    <tr>
+                        <th>日期</th>
+                        <th>客户</th>
+                        <th>货柜</th>
+                        <th>货物</th>
+                        <th>规格</th>
+                        <th>数量</th>
+                        <th>售价</th>
+                        <th>进货价</th>
+                        <th>小计</th>
+                        <th>毛利</th>
+                        <th>小组</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% set ns = namespace(profit_total=0) %}
+                    {% for item in items %}
+                    {% set profit = item.subtotal - item.purchase_price * item.quantity %}
+                    {% set ns.profit_total = ns.profit_total + profit %}
+                    <tr>
+                        <td>{{ item.order_date }}</td>
+                        <td><strong>{{ item.customer_name }}</strong></td>
+                        <td><span class="badge bg-secondary">{{ item.container_no }}</span></td>
+                        <td>{{ item.goods_name }}</td>
+                        <td class="text-muted small">{{ item.spec or '-' }}</td>
+                        <td>{{ item.quantity }}</td>
+                        <td>¥{{ '%.0f'|format(item.unit_price) }}</td>
+                        <td class="text-muted">¥{{ '%.0f'|format(item.purchase_price) }}</td>
+                        <td class="fw-bold">¥{{ '%.0f'|format(item.subtotal) }}</td>
+                        <td class="fw-bold text-{{ 'success' if profit >= 0 else 'danger' }}">¥{{ '%.0f'|format(profit) }}</td>
+                        <td class="small text-muted">{{ item.all_partners or '-' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="11" class="text-center text-muted py-4">无匹配数据</td></tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="table-light fw-bold">
+                        <td colspan="8" class="text-end">合计：</td>
+                        <td>¥{{ '%.0f'|format(total_amount) }}</td>
+                        <td class="text-{{ 'success' if ns.profit_total >= 0 else 'danger' }}">¥{{ '%.0f'|format(ns.profit_total) }}</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

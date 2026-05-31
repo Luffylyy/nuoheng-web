@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block page_title %}添加货物 - {{ container.container_no }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        添加货物 — <strong>{{ container.container_no }}</strong>
+        <span class="text-muted small ms-2">{{ container.arrival_date or '' }}</span>
+    </div>
+    <div class="card-body">
+        <form method="post" class="row g-3" enctype="multipart/form-data">
+            <div class="col-md-6">
+                <label class="form-label">品名 <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" name="name" required autofocus>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">规格</label>
+                <input type="text" class="form-control" name="spec">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">进货价 (¥)</label>
+                <input type="number" class="form-control" name="purchase_price" step="1" min="0" value="0">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">数量 (kg)</label>
+                <input type="number" class="form-control" name="quantity" min="0" value="0">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">备注</label>
+                <input type="text" class="form-control" name="notes">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">商品图片</label>
+                <input type="file" class="form-control" name="image" accept="image/*">
+            </div>
+            <div class="col-12">
+                <hr>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-plus-lg"></i> 添加</button>
+                <a href="/containers/{{ container.id }}" class="btn btn-outline-secondary">返回货柜</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

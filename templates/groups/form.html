@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block page_title %}{{ '编辑小组' if group else '新建小组' }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">{{ '编辑小组' if group else '新建小组' }}</div>
+    <div class="card-body">
+        <form method="post">
+            <div class="mb-3">
+                <label class="form-label">小组名称 <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" name="name" value="{{ group.name if group else '' }}" required placeholder="例如：张经理组、外贸一组">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">选择成员</label>
+                <div class="card bg-light p-3" style="max-height:300px;overflow-y:auto;">
+                    {% for p in partners %}
+                    <div class="form-check mb-1">
+                        <input class="form-check-input" type="checkbox" name="member_ids[]" value="{{ p.id }}" id="p{{ p.id }}"
+                            {% if p.id in selected_ids %}checked{% endif %}>
+                        <label class="form-check-label" for="p{{ p.id }}">
+                            {{ p.name }}
+                            {% if p.phone %}<span class="text-muted small">({{ p.phone }})</span>{% endif %}
+                        </label>
+                    </div>
+                    {% else %}
+                    <div class="text-muted">暂无可选成员，请先 <a href="/partners/add">添加股东</a></div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> 保存</button>
+                <a href="/groups" class="btn btn-outline-secondary">取消</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

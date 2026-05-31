@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>销售确认单 - {{ order.customer_name }}</title>
+    <style>
+        @page { margin: 10mm; }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+            background: #f0ece8;
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .confirm-wrapper {
+            width: 780px;
+            max-width: 100%;
+            background: #fff;
+            padding: 40px 45px 36px;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.08);
+            position: relative;
+        }
+        .confirm-wrapper::before {
+            content: '';
+            display: block;
+            position: absolute;
+            top: 0; left: 45px; right: 45px;
+            height: 3px;
+            background: linear-gradient(90deg, #c9a96e, #e8d5b5, #c9a96e);
+        }
+
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h1 {
+            font-size: 20px; font-weight: 700;
+            letter-spacing: 4px;
+            color: #1a1a2e;
+            margin-bottom: 4px;
+        }
+        .header .sub {
+            font-size: 11px; color: #a09a92;
+            letter-spacing: 2px;
+        }
+        .header .divider {
+            width: 40px; height: 2px;
+            background: #c9a96e;
+            margin: 8px auto 0;
+        }
+
+        .meta {
+            display: flex; justify-content: space-between;
+            padding-bottom: 16px;
+            margin-bottom: 22px;
+            border-bottom: 1px solid #e8e2da;
+        }
+        .meta-item { text-align: center; flex: 1; }
+        .meta-item .label {
+            font-size: 10px; color: #a09a92;
+            letter-spacing: 1px; margin-bottom: 2px;
+        }
+        .meta-item .value {
+            font-size: 14px; font-weight: 600; color: #1a1a2e;
+        }
+
+        table {
+            width: 100%; border-collapse: collapse;
+            margin-bottom: 24px;
+        }
+        thead th {
+            background: #f8f6f3;
+            padding: 10px 8px;
+            font-size: 11px; font-weight: 600; color: #6b6560;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid #e8e2da;
+            text-align: left;
+        }
+        thead th:last-child { text-align: right; }
+        tbody td {
+            padding: 10px 8px;
+            font-size: 13px; color: #1a1a2e;
+            border-bottom: 1px solid #f0ece8;
+        }
+        tbody td:last-child { text-align: right; font-weight: 600; }
+        tbody tr:nth-child(even) { background: #faf8f6; }
+        tbody tr:last-child td { border-bottom: none; }
+        .goods-name { font-weight: 600; }
+
+        .total {
+            display: flex; justify-content: flex-end; align-items: center; gap: 12px;
+            padding-top: 16px; margin-top: 4px;
+            border-top: 2px solid #1a1a2e;
+        }
+        .total .label {
+            font-size: 15px; font-weight: 600; color: #1a1a2e;
+            letter-spacing: 1px;
+        }
+        .total .number {
+            font-size: 28px; font-weight: 800; color: #b91c1c;
+            min-width: 120px; text-align: right;
+            letter-spacing: 1px;
+        }
+        .total .total-input {
+            font-size: 22px; font-weight: 700; color: #b91c1c;
+            width: 140px; text-align: right;
+            border: 1px solid #d4cfc9; border-radius: 4px;
+            padding: 4px 8px; outline: none;
+        }
+        .total .total-input:focus { border-color: #c9a96e; }
+
+        .footer {
+            text-align: center; margin-top: 28px;
+            font-size: 10px; color: #c9c3bc;
+            letter-spacing: 1px;
+        }
+
+        .toolbar {
+            text-align: center; margin-bottom: 16px;
+            display: flex; gap: 8px; justify-content: center;
+            flex-wrap: wrap;
+        }
+        .toolbar button {
+            padding: 8px 18px; border-radius: 6px;
+            font-size: 13px; font-weight: 500; cursor: pointer;
+            border: 1px solid #d4cfc9; background: #fff;
+            color: #4a4540; transition: all 0.15s;
+        }
+        .toolbar button:hover {
+            border-color: #c9a96e; color: #1a1a2e;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .toolbar .btn-primary {
+            background: #1a1a2e; color: #fff; border-color: #1a1a2e;
+        }
+        .toolbar .btn-primary:hover {
+            background: #2d2d4a; border-color: #2d2d4a;
+        }
+        .toolbar .btn-edit {
+            background: #fff; color: #c9a96e; border-color: #c9a96e;
+        }
+        .toolbar .btn-edit:hover { background: #c9a96e; color: #fff; }
+
+        @media print {
+            body { background: #fff; padding: 0; }
+            .confirm-wrapper { box-shadow: none; padding: 36px 40px 28px; }
+            .toolbar { display: none !important; }
+        }
+        @media (max-width: 600px) {
+            .confirm-wrapper { padding: 24px 16px; }
+            .confirm-wrapper::before { left: 16px; right: 16px; }
+            .meta { flex-wrap: wrap; gap: 8px; }
+            .meta-item { min-width: 80px; }
+            .header h1 { font-size: 16px; letter-spacing: 2px; }
+            .total .number { font-size: 22px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="toolbar no-print" id="toolbar">
+    <button onclick="window.print()">打印 / PDF</button>
+    <button class="btn-edit" id="editBtn" onclick="toggleEdit()">修改总价</button>
+    <button class="btn-primary" id="saveBtn" onclick="saveTotal()" style="display:none">保存总价</button>
+    <button class="btn-primary" onclick="finalConfirm()">确认可发送</button>
+</div>
+
+<div class="confirm-wrapper" id="captureArea">
+    <div class="header">
+        <h1>销售确认单</h1>
+        <p class="sub">诺恒水晶</p>
+        <div class="divider"></div>
+    </div>
+
+    <div class="meta">
+        <div class="meta-item">
+            <div class="label">客户名称</div>
+            <div class="value">{{ order.customer_name }}</div>
+        </div>
+        <div class="meta-item">
+            <div class="label">单号</div>
+            <div class="value">#{{ order.id }}</div>
+        </div>
+        <div class="meta-item">
+            <div class="label">日期</div>
+            <div class="value">{{ order.order_date or '-' }}</div>
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>货物名称</th>
+                <th>规格</th>
+                <th>重量(kg)</th>
+                <th>件数</th>
+                <th>单位</th>
+                <th>单价(¥/kg)</th>
+                <th>金额</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+            <tr>
+                <td><span class="goods-name">{{ item.goods_name }}</span></td>
+                <td style="color:#a09a92;">{{ item.spec or '-' }}</td>
+                <td>{{ item.quantity }}</td>
+                <td>{{ item.pieces or 0 }}</td>
+                <td>{% if item.unit and item.unit != '' %}{{ item.unit }}{% else %}<span class="text-muted">-</span>{% endif %}</td>
+                <td>¥{{ '%.0f'|format(item.unit_price) }}</td>
+                <td>¥{{ '%.0f'|format(item.subtotal) }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="7" style="text-align:center;color:#a09a92;padding:30px 0;">暂无货物明细</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="total">
+        <span class="label">确认总价</span>
+        <span class="number no-print" id="totalDisplay">¥{{ '%.0f'|format(effective_total) }}</span>
+        <input type="number" class="total-input no-print" id="totalInput"
+               value="{{ '%.0f'|format(effective_total) }}" step="0.01" min="0"
+               style="display:none">
+    </div>
+
+    <div class="footer">
+        本单据由诺恒水晶进销存系统生成
+    </div>
+</div>
+
+<script>
+function finalConfirm() {
+    if (document.getElementById('totalInput').style.display !== 'none') saveTotal();
+    document.getElementById('toolbar').style.display = 'none';
+    document.getElementById('totalInput').style.display = 'none';
+    document.getElementById('editBtn').style.display = 'none';
+    document.getElementById('saveBtn').style.display = 'none';
+    document.getElementById('totalDisplay').style.display = '';
+}
+
+function toggleEdit() {
+    document.getElementById('totalDisplay').style.display = 'none';
+    document.getElementById('totalInput').style.display = '';
+    document.getElementById('editBtn').style.display = 'none';
+    document.getElementById('saveBtn').style.display = '';
+    document.getElementById('totalInput').focus();
+}
+
+function saveTotal() {
+    var val = document.getElementById('totalInput').value;
+    if (!val || parseFloat(val) <= 0) return;
+    fetch('/sales/{{ order.id }}/set-total', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: 'final_total=' + encodeURIComponent(val)
+    }).then(function() {
+        document.getElementById('totalDisplay').textContent = '¥' + parseFloat(val).toFixed(0);
+    }).catch(function() {});
+    document.getElementById('totalDisplay').style.display = '';
+    document.getElementById('totalInput').style.display = 'none';
+    document.getElementById('editBtn').style.display = '';
+    document.getElementById('saveBtn').style.display = 'none';
+}
+</script>
+</body>
+</html>

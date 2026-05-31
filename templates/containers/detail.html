@@ -1,0 +1,327 @@
+{% extends "base.html" %}
+{% block page_title %}货柜 - {{ container.container_no }}{% endblock %}
+
+{% block content %}
+<!-- ─── Header ─── -->
+<div class="card mb-4">
+    <div class="card-body py-3">
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <h4 class="mb-0 fw-bold">{{ container.container_no }}</h4>
+
+            {% if groups %}
+            <div class="d-flex gap-1 flex-wrap">
+                {% for g in groups %}
+                <span class="badge bg-secondary" title="{{ g.members_str }}">{{ g.name }}</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <span class="text-muted small">卸柜：{{ container.arrival_date or '-' }}</span>
+
+            <form method="post" action="/containers/{{ container.id }}/status" class="d-inline-flex align-items-center gap-2 ms-auto">
+                <select name="status" class="form-select form-select-sm" style="width:auto;" onchange="this.form.submit()">
+                    <option value="在途" {% if container.status=='在途' %}selected{% endif %}>在途</option>
+                    <option value="已入库" {% if container.status=='已入库' %}selected{% endif %}>已入库</option>
+                    <option value="已售罄" {% if container.status=='已售罄' %}selected{% endif %}>已售罄</option>
+                </select>
+                <a href="/containers/{{ container.id }}/edit" class="btn btn-sm btn-outline-primary">编辑</a>
+            </form>
+        </div>
+        {% if container.notes %}
+        <div class="mt-2 text-muted small">{{ container.notes }}</div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ─── 汇总卡片 ─── -->
+{% set ns = namespace(sales_total=0) %}
+{% for si in sales_items %}
+    {% set ns.sales_total = ns.sales_total + si.subtotal %}
+{% endfor %}
+{% set total_cost = total_goods_cost + total_extra_cost %}
+{% set profit = ns.sales_total - total_cost %}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="stat-card stat-card-blue">
+            <div class="label">货物成本</div>
+            <div class="number">¥{{ '%.0f'|format(total_goods_cost) }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card stat-card-red">
+            <div class="label">杂费</div>
+            <div class="number">¥{{ '%.0f'|format(total_extra_cost) }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="label">总成本</div>
+            <div class="number" style="color:#dc2626;">¥{{ '%.0f'|format(total_cost) }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card stat-card-green">
+            <div class="label">销售额</div>
+            <div class="number">¥{{ '%.0f'|format(ns.sales_total) }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="stat-card">
+            <div class="label">总数量</div>
+            <div class="number">{{ total_qty }}kg</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="stat-card stat-card-green">
+            <div class="label">已售</div>
+            <div class="number">{{ total_sold }}kg</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="stat-card">
+            <div class="label">剩余</div>
+            <div class="number {% if total_qty - total_sold > 0 %}text-primary{% else %}text-muted{% endif %}">{{ total_qty - total_sold }}kg</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-6">
+        <div class="stat-card">
+            <div class="label">利润</div>
+            <div class="number text-{{ 'success' if profit >= 0 else 'danger' }}">¥{{ '%.0f'|format(profit) }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- ─── 货物清单 ─── -->
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>货物清单 <span class="badge bg-secondary">{{ goods|length }}</span></span>
+        <a href="/containers/{{ container.id }}/goods/add-page" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> 添加货物</a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-compact mb-0">
+                <thead>
+                    <tr>
+                        <th style="width:50px;">图片</th>
+                        <th>品名</th>
+                        <th>规格</th>
+                        <th>进货价</th>
+                        <th>总重</th>
+                        <th>已售</th>
+                        <th>剩余</th>
+                        <th>备注</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for g in goods %}
+                    <tr>
+                        <td>
+                            {% if g.image_path %}
+                            <a href="/{{ g.image_path }}" target="_blank">
+                                <img src="/{{ g.image_path }}" class="preview-img" alt="商品图">
+                            </a>
+                            {% else %}
+                            <span class="text-muted" style="font-size:0.7rem;">无图</span>
+                            {% endif %}
+                        </td>
+                        <td><strong>{{ g.name }}</strong></td>
+                        <td class="text-muted">{{ g.spec or '-' }}</td>
+                        <td>¥{{ '%.0f'|format(g.purchase_price) }}</td>
+                        <td>{{ g.quantity }}kg</td>
+                        <td>{{ g.sold_quantity }}kg</td>
+                        <td>
+                            {% set remain = g.quantity - g.sold_quantity %}
+                            <span class="badge bg-{{ 'success' if remain > 0 else 'secondary' }}">{{ remain }}kg</span>
+                        </td>
+                        <td class="text-muted small">{{ g.notes or '-' }}</td>
+                        <td class="text-nowrap">
+                            <button class="btn btn-sm btn-outline-primary py-0" onclick='editGoods({{ g.id }}, {{ g.name|tojson }}, {{ g.spec|tojson }}, {{ g.purchase_price }}, {{ g.quantity }}, {{ g.notes|tojson }}, {{ g.image_path|tojson }})'>编辑</button>
+                            <form method="post" action="/containers/{{ container.id }}/goods/{{ g.id }}/delete" style="display:inline" onsubmit="return confirm('确定删除？')">
+                                <button class="btn btn-sm btn-outline-danger py-0">删除</button>
+                            </form>
+                            {% if g.image_path %}
+                            <form method="post" action="/goods/{{ g.id }}/remove-image" style="display:inline">
+                                <button class="btn btn-sm btn-outline-secondary py-0" title="移除图片"><i class="bi bi-x-circle"></i></button>
+                            </form>
+                            {% endif %}
+                            <form method="post" action="/goods/{{ g.id }}/upload-image" style="display:inline" enctype="multipart/form-data">
+                                <label class="btn btn-sm btn-outline-info py-0 mb-0" title="上传图片" style="cursor:pointer;">
+                                    <i class="bi bi-camera"></i>
+                                    <input type="file" name="image" accept="image/*" style="display:none;" onchange="this.form.submit()">
+                                </label>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="9" class="text-center text-muted py-4">暂无货物</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ─── 杂费明细 ─── -->
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>杂费明细 <span class="badge bg-secondary">{{ expenses|length }}</span></span>
+        <a href="/containers/{{ container.id }}/expenses/add-page" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> 添加费用</a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-compact mb-0">
+                <thead>
+                    <tr>
+                        <th>类别</th>
+                        <th>金额</th>
+                        <th>日期</th>
+                        <th>备注</th>
+                        <th>发票</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in expenses %}
+                    <tr>
+                        <td><span class="badge bg-secondary">{{ e.category_name }}</span></td>
+                        <td class="fw-bold">¥{{ '%.0f'|format(e.amount) }}</td>
+                        <td>{{ e.date or '-' }}</td>
+                        <td class="text-muted small">{{ e.notes or '-' }}</td>
+                        <td>
+                            {% if e.image_path %}
+                            <a href="/{{ e.image_path }}" target="_blank">
+                                <img src="/{{ e.image_path }}" class="preview-img" alt="发票" style="max-height:40px;">
+                            </a>
+                            {% else %}-{% endif %}
+                        </td>
+                        <td>
+                            <form method="post" action="/containers/{{ container.id }}/expenses/{{ e.id }}/status" style="display:inline">
+                                <select name="status" class="form-select form-select-sm" style="font-size:0.75rem;width:auto" onchange="this.form.submit()">
+                                    <option value="待处理" {% if e.status=='待处理' %}selected{% endif %}>待处理</option>
+                                    <option value="已给财务" {% if e.status=='已给财务' %}selected{% endif %}>已给财务</option>
+                                </select>
+                            </form>
+                        </td>
+                        <td>
+                            <form method="post" action="/containers/{{ container.id }}/expenses/{{ e.id }}/delete" style="display:inline" onsubmit="return confirm('确定删除？')">
+                                <button class="btn btn-sm btn-outline-danger py-0">删除</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="7" class="text-center text-muted py-4">暂无费用</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ─── 销售记录 ─── -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>销售记录 <span class="badge bg-secondary">{{ sales_items|length }}</span></span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-compact mb-0">
+                <thead>
+                    <tr>
+                        <th>单号</th>
+                        <th>客户</th>
+                        <th>日期</th>
+                        <th>货物</th>
+                        <th>重量</th>
+                        <th>件数</th>
+                        <th>金额</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for si in sales_items %}
+                    <tr>
+                        <td><a href="/sales/{{ si.order_id }}">#{{ si.order_id }}</a></td>
+                        <td>{{ si.customer_name }}</td>
+                        <td>{{ si.order_date }}</td>
+                        <td>{{ si.goods_name }}</td>
+                        <td>{{ si.quantity }}kg</td>
+                        <td>{{ si.pieces or 0 }}</td>
+                        <td class="fw-bold">¥{{ '%.0f'|format(si.subtotal) }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="7" class="text-center text-muted py-4">暂无已确认的销售记录</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ─── Edit Goods Modal ──── -->
+<div class="modal fade" id="editGoodsModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" id="editGoodsForm" enctype="multipart/form-data">
+                <div class="modal-header">
+                    <h5 class="modal-title">编辑货物</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">品名</label>
+                        <input type="text" class="form-control" name="name" id="edit_g_name" required>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label">规格</label>
+                            <input type="text" class="form-control" name="spec" id="edit_g_spec">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">进货价 (¥)</label>
+                            <input type="number" class="form-control" name="purchase_price" id="edit_g_price" step="1" min="0">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">数量 (kg)</label>
+                        <input type="number" class="form-control" name="quantity" id="edit_g_qty" min="0">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">备注</label>
+                        <input type="text" class="form-control" name="notes" id="edit_g_notes">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">商品图片</label>
+                        <div class="d-flex align-items-center gap-2">
+                            <input type="file" class="form-control" name="image" accept="image/*">
+                            <input type="hidden" name="existing_image" id="edit_g_image">
+                        </div>
+                        <div id="edit_g_image_preview" class="mt-1" style="display:none;">
+                            <img src="" class="preview-img" alt="预览">
+                            <span class="small text-muted">已有图片，上传新图将替换</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function editGoods(id, name, spec, price, qty, notes, image_path) {
+        document.getElementById('edit_g_name').value = name;
+        document.getElementById('edit_g_spec').value = spec === null ? '' : spec;
+        document.getElementById('edit_g_price').value = price;
+        document.getElementById('edit_g_qty').value = qty;
+        document.getElementById('edit_g_notes').value = notes === null ? '' : notes;
+        document.getElementById('editGoodsForm').action = '/containers/{{ container.id }}/goods/' + id + '/edit';
+        new bootstrap.Modal(document.getElementById('editGoodsModal')).show();
+    }
+</script>
+{% endblock %}

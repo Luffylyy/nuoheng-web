@@ -1,0 +1,7 @@
+.reasonix/
+*.pyc
+__pycache__/
+*.db
+static/uploads/*
+!static/uploads/.gitkeep
+.env

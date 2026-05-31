@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block page_title %}小组管理{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>小组列表</span>
+        <a href="/partners/add" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> 新增股东</a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead>
+                    <tr>
+                        <th>姓名</th>
+                        <th>电话</th>
+                        <th>参与货柜数</th>
+                        <th>备注</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in partners %}
+                    <tr>
+                        <td><strong>{{ p.name }}</strong></td>
+                        <td>{{ p.phone or '-' }}</td>
+                        <td><span class="badge bg-info">{{ p.container_count }}</span></td>
+                        <td class="text-muted small">{{ p.notes or '-' }}</td>
+                        <td class="text-nowrap">
+                            <a href="/partners/{{ p.id }}/edit" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> 编辑</a>
+                            <form method="post" action="/partners/{{ p.id }}/delete" style="display:inline" onsubmit="return confirm('确定删除该小组？')">
+                                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> 删除</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" class="text-center text-muted py-4">暂无小组，点击上方按钮新增</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

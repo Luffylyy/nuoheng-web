@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block page_title %}销售管理{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>销售单列表</span>
+        <a href="/sales/add" class="btn btn-sm btn-success"><i class="bi bi-cart-plus"></i> 新建销售单</a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>客户</th>
+                        <th>日期</th>
+                        <th>货物</th>
+                        <th>总额</th>
+                        <th>确定金额</th>
+                        <th>收款人</th>
+                        <th>状态</th>
+                        <th>付款</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for o in orders %}
+                    <tr>
+                        <td><a href="/sales/{{ o.id }}">#{{ o.id }}</a></td>
+                        <td><strong>{{ o.customer_name }}</strong></td>
+                        <td>{{ o.order_date or '-' }}</td>
+                        <td class="small text-muted" style="max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ o.goods_summary or '-' }}</td>
+                        <td class="fw-bold">¥{{ '%.0f'|format(o.final_total if o.final_total != None else o.total_amount) }}</td>
+                        <td>
+                            {% if o.confirmed_amount != None %}
+                                <span class="fw-bold text-danger">¥{{ '%.0f'|format(o.confirmed_amount) }}</span>
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ o.receiver or '-' }}</td>
+                        <td>
+                            {% if o.status == '已确认' %}
+                                <span class="badge bg-success">已确认</span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark">草稿</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if o.payment_status == '已付款' %}
+                                <span class="badge bg-success">已付款</span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark">未付款</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="/sales/{{ o.id }}" class="btn btn-sm btn-outline-info"><i class="bi bi-eye"></i></a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="10" class="text-center text-muted py-4">暂无销售单</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

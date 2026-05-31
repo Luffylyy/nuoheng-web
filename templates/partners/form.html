@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block page_title %}{{ '编辑股东' if partner else '新增股东' }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">{{ '编辑股东' if partner else '新增股东' }}</div>
+    <div class="card-body">
+        <form method="post" class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">姓名 <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" name="name" value="{{ partner.name if partner else '' }}" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">电话</label>
+                <input type="text" class="form-control" name="phone" value="{{ partner.phone if partner else '' }}">
+            </div>
+            <div class="col-12">
+                <label class="form-label">备注</label>
+                <textarea class="form-control" name="notes" rows="2">{{ partner.notes if partner else '' }}</textarea>
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary">{{ '保存' if partner else '添加' }}</button>
+                <a href="/partners" class="btn btn-outline-secondary">取消</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>诺恒水晶 - 进销存管理系统</title>
+    <link href="/static/vendor/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/vendor/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        @media print {
+            .sidebar, .topbar, .no-print, .mobile-bottom-nav { display: none !important; }
+            .main-content { margin-left: 0 !important; }
+            .page-body { padding: 0 !important; }
+            .card { box-shadow: none !important; border: 1px solid #ddd !important; }
+        }
+        .preview-img {
+            max-width: 120px; max-height: 90px; border-radius: 6px;
+            object-fit: cover; border: 1px solid #e2e8f0;
+        }
+
+        /* ── Mobile Bottom Navigation ── */
+        .mobile-bottom-nav {
+            display: none;
+            position: fixed; bottom: 0; left: 0; right: 0; z-index: 1050;
+            background: #fff; border-top: 1px solid #e2e8f0;
+            padding: 2px 0; padding-bottom: env(safe-area-inset-bottom, 0);
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+        }
+        .mobile-bottom-nav .nav-row {
+            display: flex; justify-content: space-around; align-items: center;
+        }
+        .mobile-bottom-nav .nav-item {
+            display: flex; flex-direction: column; align-items: center;
+            padding: 4px 2px; color: #64748b; text-decoration: none;
+            font-size: 0.55rem; min-width: 0; flex: 1;
+            transition: color 0.15s;
+        }
+        .mobile-bottom-nav .nav-item i { font-size: 1.15rem; margin-bottom: 1px; }
+        .mobile-bottom-nav .nav-item.active { color: var(--primary); }
+        .mobile-bottom-nav .nav-item:active { opacity: 0.7; }
+
+        /* ── Mobile Sidebar Overlay ── */
+        .sidebar-overlay {
+            display: none;
+            position: fixed; inset: 0; z-index: 1020;
+            background: rgba(0,0,0,0.4);
+        }
+        .sidebar-overlay.show { display: block; }
+
+        /* ── Mobile Top Bar ── */
+        .mobile-topbar {
+            display: none;
+            position: sticky; top: 0; z-index: 1010;
+            background: #fff; border-bottom: 1px solid #e2e8f0;
+            padding: 8px 12px;
+            align-items: center; gap: 10px;
+        }
+        .mobile-topbar .hamburger {
+            background: none; border: none; font-size: 1.4rem;
+            color: var(--text); padding: 2px 4px;
+            cursor: pointer;
+        }
+
+        /* ── Responsive Breakpoints ── */
+        @media (max-width: 768px) {
+            .sidebar { display: none; }
+            .mobile-bottom-nav { display: block; }
+            .mobile-topbar { display: flex; }
+            .main-content { margin-left: 0 !important; padding-top: 0 !important; }
+            .page-body { padding: 10px !important; padding-bottom: 60px !important; }
+            .topbar { display: none !important; }
+            .card .card-header { font-size: 0.82rem; padding: 8px 12px !important; }
+            .card .card-body { padding: 10px 12px !important; }
+            .stat-card { padding: 10px !important; }
+            .stat-card .number { font-size: 1.1rem !important; }
+            .table { font-size: 0.72rem !important; }
+            .table th, .table td { padding: 4px 5px !important; }
+            .btn-sm { font-size: 0.72rem !important; padding: 3px 8px !important; }
+            .form-control, .form-select { font-size: 0.82rem !important; }
+            .row.g-3 > [class*="col-"] { margin-bottom: 6px; }
+            .mobile-full { width: 100% !important; }
+            .d-md-flex { flex-wrap: wrap; }
+            [style*="max-height"] { max-height: none !important; }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar.mobile-show {
+                display: flex !important;
+                position: fixed; top: 0; left: 0; bottom: 0;
+                width: 280px; z-index: 1030;
+                animation: slideIn 0.2s ease;
+            }
+            @keyframes slideIn {
+                from { transform: translateX(-100%); }
+                to { transform: translateX(0); }
+            }
+        }
+
+        /* ── Mobile card view for tables ── */
+        @media (max-width: 576px) {
+            .table-responsive-mobile table { display: none; }
+            .table-responsive-mobile .mobile-card-list { display: block !important; }
+            .mobile-card-list { display: none; }
+            .mobile-card-item {
+                background: #fff;
+                border: 1px solid #e2e8f0;
+                border-radius: 8px;
+                padding: 10px 12px;
+                margin-bottom: 8px;
+            }
+            .mobile-card-item .row { margin-bottom: 3px; }
+            .mobile-card-item .label { color: #64748b; font-size: 0.68rem; }
+            .mobile-card-item .value { font-weight: 600; font-size: 0.82rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ← Sidebar (Desktop) + Slide-in (Mobile) -->
+<div class="sidebar" id="sidebar">
+    <div class="d-flex align-items-center justify-content-between px-3 py-2" style="border-bottom:1px solid rgba(255,255,255,0.06);">
+        <div>
+            <div class="brand-name">诺恒水晶</div>
+            <div class="brand-sub" style="font-size:0.65rem;color:#8896ae;">进销存管理</div>
+        </div>
+        <button class="d-md-none btn btn-sm text-light" onclick="toggleSidebar()" style="font-size:1.2rem;background:none;border:none;">&times;</button>
+    </div>
+    <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="/">
+        <i class="bi bi-speedometer2"></i><span>仪表盘</span>
+    </a>
+    <div class="nav-section">业务管理</div>
+    <a class="nav-link {% if request.path.startswith('/containers') %}active{% endif %}" href="/containers">
+        <i class="bi bi-box-seam"></i><span>库存管理</span>
+    </a>
+    <a class="nav-link {% if request.path == '/inventory' %}active{% endif %}" href="/inventory">
+        <i class="bi bi-grid"></i><span>商品管理</span>
+    </a>
+    <a class="nav-link {% if request.path == '/sales' or request.path.startswith('/sales/') %}active{% endif %}" href="/sales">
+        <i class="bi bi-cart"></i><span>销售管理</span>
+    </a>
+    <div class="nav-section">财务管理</div>
+    <a class="nav-link {% if request.path.startswith('/company-expenses') %}active{% endif %}" href="/company-expenses">
+        <i class="bi bi-cash-stack"></i><span>公司开支</span>
+    </a>
+    <a class="nav-link {% if request.path.startswith('/expense-categories') %}active{% endif %}" href="/expense-categories">
+        <i class="bi bi-tag"></i><span>费用类别</span>
+    </a>
+    <div class="nav-section">基础资料</div>
+    <a class="nav-link {% if request.path.startswith('/customers') %}active{% endif %}" href="/customers">
+        <i class="bi bi-person-lines-fill"></i><span>客户</span>
+    </a>
+    <a class="nav-link {% if request.path.startswith('/partners') %}active{% endif %}" href="/partners">
+        <i class="bi bi-people"></i><span>股东</span>
+    </a>
+    <a class="nav-link {% if request.path.startswith('/salespeople') %}active{% endif %}" href="/salespeople">
+        <i class="bi bi-person-badge"></i><span>销售人员</span>
+    </a>
+    <a class="nav-link {% if request.path.startswith('/groups') %}active{% endif %}" href="/groups">
+        <i class="bi bi-layers"></i><span>小组管理</span>
+    </a>
+    <div class="nav-section">统计分析</div>
+    <a class="nav-link {% if request.path.startswith('/statistics/sales') %}active{% endif %}" href="/statistics/sales">
+        <i class="bi bi-calculator"></i><span>销售统计</span>
+    </a>
+    <a class="nav-link {% if request.path.startswith('/statistics/container') %}active{% endif %}" href="/statistics/container">
+        <i class="bi bi-bar-chart"></i><span>按货柜统计</span>
+    </a>
+</div>
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+<!-- ▼ Mobile Top Bar -->
+<div class="mobile-topbar d-md-none">
+    <button class="hamburger" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
+    <strong style="font-size:0.9rem;">{% block page_title %}诺恒水晶{% endblock %}</strong>
+    <div class="ms-auto">
+        <a href="/logout" class="btn btn-sm btn-outline-secondary py-1 px-2" onclick="return confirm('确定退出登录？')" style="border-radius:6px;font-size:0.75rem;">
+            <i class="bi bi-box-arrow-right"></i>
+        </a>
+    </div>
+</div>
+
+<!-- ◉ Main Content -->
+<div class="main-content">
+    <div class="topbar">
+        <div class="page-title">{% block page_title %}仪表盘{% endblock %}</div>
+        <div class="d-flex align-items-center gap-2">
+            <div class="text-muted small">{% block topbar_extra %}{% endblock %}</div>
+            <a href="/logout" class="btn btn-sm btn-outline-secondary" onclick="return confirm('确定退出登录？')" style="border-radius:8px;">
+                <i class="bi bi-box-arrow-right"></i> 退出
+            </a>
+        </div>
+    </div>
+    <div class="page-body">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </div>
+</div>
+
+<!-- 📱 Mobile Bottom Navigation -->
+<div class="mobile-bottom-nav d-md-none">
+    <div class="nav-row">
+        <a class="nav-item {% if request.path == '/' %}active{% endif %}" href="/">
+            <i class="bi bi-speedometer2"></i><span>首页</span>
+        </a>
+        <a class="nav-item {% if request.path.startswith('/containers') %}active{% endif %}" href="/containers">
+            <i class="bi bi-box-seam"></i><span>库存</span>
+        </a>
+        <a class="nav-item {% if request.path == '/inventory' %}active{% endif %}" href="/inventory">
+            <i class="bi bi-grid"></i><span>商品</span>
+        </a>
+        <a class="nav-item {% if request.path == '/sales' or request.path.startswith('/sales/') %}active{% endif %}" href="/sales">
+            <i class="bi bi-cart"></i><span>销售</span>
+        </a>
+        <a class="nav-item {% if request.path.startswith('/company-expenses') %}active{% endif %}" href="/company-expenses">
+            <i class="bi bi-cash-stack"></i><span>开支</span>
+        </a>
+        <a class="nav-item {% if request.path.startswith('/statistics') %}active{% endif %}" href="/statistics/sales">
+            <i class="bi bi-bar-chart"></i><span>统计</span>
+        </a>
+    </div>
+</div>
+
+<script src="/static/vendor/bootstrap.bundle.min.js"></script>
+<script>
+function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('mobile-show');
+    document.getElementById('sidebarOverlay').classList.toggle('show');
+}
+setTimeout(function() {
+    document.querySelectorAll('.alert-dismissible').forEach(function(el) {
+        var bs = new bootstrap.Alert(el);
+        bs.close();
+    });
+}, 4000);
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

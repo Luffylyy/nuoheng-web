@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block page_title %}添加费用 - {{ container.container_no }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        添加费用 — <strong>{{ container.container_no }}</strong>
+        <span class="text-muted small ms-2">{{ container.arrival_date or '' }}</span>
+    </div>
+    <div class="card-body">
+        <form method="post" enctype="multipart/form-data" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">费用类别 <span class="text-danger">*</span></label>
+                <select class="form-select" name="category_id" required>
+                    <option value="">请选择</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.id }}">{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">金额 (¥) <span class="text-danger">*</span></label>
+                <input type="number" class="form-control" name="amount" step="0.01" min="0" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">日期</label>
+                <input type="date" class="form-control" name="date" value="{{ now.strftime('%Y-%m-%d') }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">状态</label>
+                <select class="form-select" name="status">
+                    <option value="待处理">待处理</option>
+                    <option value="已给财务">已给财务</option>
+                </select>
+            </div>
+            <div class="col-md-8">
+                <label class="form-label">备注</label>
+                <input type="text" class="form-control" name="notes">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">发票/收据图片</label>
+                <input type="file" class="form-control" name="image_file" accept="image/*,.pdf">
+            </div>
+            <div class="col-12">
+                <hr>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-plus-lg"></i> 添加</button>
+                <a href="/containers/{{ container.id }}" class="btn btn-outline-secondary">返回货柜</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

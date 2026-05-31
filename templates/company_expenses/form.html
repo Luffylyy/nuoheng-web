@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block page_title %}{{ '编辑开支' if expense else '新增开支' }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">{{ '编辑开支' if expense else '新增开支' }}</div>
+    <div class="card-body">
+        <form method="post" enctype="multipart/form-data" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">类别 <span class="text-danger">*</span></label>
+                <select class="form-select" name="category_id" required>
+                    <option value="">— 选择类别 —</option>
+                    {% for c in categories %}
+                    <option value="{{ c.id }}" {% if expense and expense.category_id==c.id %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">小组</label>
+                <select class="form-select" name="group_id">
+                    <option value="">— 公司开支 —</option>
+                    {% for g in groups %}
+                    <option value="{{ g.id }}" {% if expense and expense.group_id==g.id %}selected{% endif %}>{{ g.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">金额 (¥) <span class="text-danger">*</span></label>
+                <input type="number" class="form-control" name="amount" step="1" min="0" value="{{ expense.amount if expense else '' }}" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">日期 <span class="text-danger">*</span></label>
+                <input type="date" class="form-control" name="date" value="{{ expense.date if expense else today }}" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">凭证/发票</label>
+                <input type="file" class="form-control" name="image" accept="image/*">
+                <input type="hidden" name="existing_image" value="{{ expense.image_path if expense else '' }}">
+                {% if expense and expense.image_path %}
+                <div class="mt-1">
+                    <img src="/{{ expense.image_path }}" class="preview-img" alt="当前凭证">
+                    <span class="small text-muted">已有凭证，上传新图将替换</span>
+                </div>
+                {% endif %}
+            </div>
+            <div class="col-12">
+                <label class="form-label">备注</label>
+                <textarea class="form-control" name="notes" rows="2">{{ expense.notes if expense else '' }}</textarea>
+            </div>
+            <div class="col-12">
+                <hr>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> 保存</button>
+                <a href="/company-expenses" class="btn btn-outline-secondary">取消</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

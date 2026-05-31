@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+{% block page_title %}销售单 #{{ order.id }}{% endblock %}
+
+{% block topbar_extra %}
+{% if order.status == '草稿' %}
+<span class="badge bg-warning text-dark">草稿 — 尚未纳入统计</span>
+{% else %}
+<span class="badge bg-success">已确认</span>
+{% endif %}
+{% if order.payment_status == '已付款' %}
+<span class="badge bg-success ms-1">已收款</span>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">订单信息</div>
+            <div class="card-body">
+                <table class="table table-sm table-borderless mb-0">
+                    <tr>
+                        <td class="text-muted" style="width:100px">单号</td>
+                        <td class="fw-bold">#{{ order.id }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">客户</td>
+                        <td class="fw-bold">{{ order.customer_name }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">日期</td>
+                        <td>{{ order.order_date or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">销售人</td>
+                        <td>{{ order.salesperson or '公司' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">状态</td>
+                        <td>
+                            {% if order.status == '已确认' %}
+                                <span class="badge bg-success">已确认</span>
+                                {% if order.confirmed_at %}
+                                <span class="small text-muted ms-2">{{ order.confirmed_at[:19] }}</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="badge bg-warning text-dark">草稿</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">确认单金额</td>
+                        <td class="fw-bold">
+                            ¥{{ '%.0f'|format(effective_total) }}
+                            {% if order.final_total != None and order.final_total != order.total_amount %}
+                            <span class="text-muted small text-decoration-line-through ms-2">¥{{ '%.0f'|format(order.total_amount) }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">确定金额</td>
+                        <td>
+                            {% set confirmed = order.confirmed_amount if order.confirmed_amount != None else effective_total %}
+                            <span class="fw-bold fs-5 text-danger">¥{{ '%.0f'|format(confirmed) }}</span>
+                            {% if order.confirmed_amount == None or order.confirmed_amount == 0 %}
+                            <span class="text-muted small ms-1">= 确认单金额</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% if order.notes %}
+                    <tr>
+                        <td class="text-muted">备注</td>
+                        <td>{{ order.notes }}</td>
+                    </tr>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                收款管理
+                {% if order.payment_status == '已付款' %}
+                <span class="badge bg-success">已付款</span>
+                {% else %}
+                <span class="badge bg-warning text-dark">未付款</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <form method="post" action="/sales/{{ order.id }}/update-payment" class="row g-3">
+                    <div class="col-md-5">
+                        <label class="form-label">付款状态</label>
+                        <select class="form-select" name="payment_status">
+                            <option value="未付款" {% if order.payment_status == '未付款' or not order.payment_status %}selected{% endif %}>未付款</option>
+                            <option value="已付款" {% if order.payment_status == '已付款' %}selected{% endif %}>已付款</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">收款人</label>
+                        <input type="text" class="form-control" name="receiver"
+                               value="{{ order.receiver or '' }}"
+                               placeholder="姓名">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">确定金额</label>
+                        <input type="number" class="form-control" name="confirmed_amount"
+                               step="0.01" min="0"
+                               value="{{ '%.0f'|format(order.confirmed_amount) if order.confirmed_amount != None else '' }}"
+                               placeholder="= 确认单">
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> 保存收款信息</button>
+                    </div>
+                </form>
+                <div class="mt-2 text-muted small">
+                    <i class="bi bi-info-circle"></i> 确定金额留空则默认等于确认单金额（¥{{ '%.0f'|format(effective_total) }}）
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">操作</div>
+            <div class="card-body">
+                <div class="d-flex gap-2 flex-wrap">
+                    {% if order.status == '草稿' %}
+                    <form method="post" action="/sales/{{ order.id }}/confirm" onsubmit="return confirm('确认后该订单数据将纳入统计，确定确认？')">
+                        <button class="btn btn-success"><i class="bi bi-check-lg"></i> 确认销售单</button>
+                    </form>
+                    {% else %}
+                    <form method="post" action="/sales/{{ order.id }}/unconfirm" onsubmit="return confirm('取消确认后该订单数据将移出统计，库存会恢复。确定取消？')">
+                        <button class="btn btn-warning"><i class="bi bi-arrow-counterclockwise"></i> 取消确认</button>
+                    </form>
+                    {% endif %}
+                    <a href="/sales/{{ order.id }}/screenshot" target="_blank" class="btn btn-primary"><i class="bi bi-camera"></i> 生成确认单</a>
+                    {% if order.status == '草稿' %}
+                    <a href="/sales/{{ order.id }}/edit" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> 编辑销售单</a>
+                    {% endif %}
+                    <a href="/sales/add" class="btn btn-outline-success"><i class="bi bi-plus"></i> 新建</a>
+                    <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#totalModal"><i class="bi bi-pencil-square"></i> 改确认单总价</button>
+                    <form method="post" action="/sales/{{ order.id }}/delete" onsubmit="return confirm('确定删除该销售单？{% if order.status=='已确认' %}已确认的订单删除后会自动恢复货物库存。{% endif %}')">
+                        <button class="btn btn-outline-danger"><i class="bi bi-trash"></i> 删除</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">货物明细</div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>货柜</th>
+                        <th>货物</th>
+                        <th>规格</th>
+                        <th>重量(kg)</th>
+                        <th>件数</th>
+                        <th>单位</th>
+                        <th>单价(¥/kg)</th>
+                        <th>小计</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                    <tr>
+                        <td><a href="/containers/{{ item.container_id }}">{{ item.container_no }}</a></td>
+                        <td><strong>{{ item.goods_name }}</strong></td>
+                        <td class="text-muted">{{ item.spec or '-' }}</td>
+                        <td>{{ item.quantity }}</td>
+                        <td>{{ item.pieces or 0 }}</td>
+                        <td>{% if item.unit and item.unit != '' %}{{ item.unit }}{% else %}<span class="text-muted">-</span>{% endif %}</td>
+                        <td>¥{{ '%.0f'|format(item.unit_price) }}</td>
+                        <td class="fw-bold">¥{{ '%.0f'|format(item.subtotal) }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="8" class="text-center text-muted py-3">暂无明细</td></tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="table-light fw-bold">
+                        <td colspan="7" class="text-end">合计：</td>
+                        <td>¥{{ '%.0f'|format(effective_total) }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Total Edit Modal -->
+<div class="modal fade" id="totalModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="/sales/{{ order.id }}/set-total">
+                <div class="modal-header">
+                    <h5 class="modal-title">修改确认单总价</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small">修改确认单上显示给客户的总价（优惠抹零用）。实际收款金额请在「收款管理」中设置。</p>
+                    <div class="mb-3">
+                        <label class="form-label">自动计算总价</label>
+                        <div class="form-control bg-light">¥{{ '%.0f'|format(order.total_amount) }}</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">确认单总价（可修改）</label>
+                        <input type="number" class="form-control form-control-lg" name="final_total"
+                               step="0.01" min="0"
+                               value="{{ '%.0f'|format(effective_total) }}">
+                    </div>
+                    <div class="form-text">留空则恢复为自动计算总价。</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

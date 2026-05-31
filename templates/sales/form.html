@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+{% block page_title %}{% if edit_mode %}编辑销售单 #{{ order.id }}{% else %}新建销售单{% endif %}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">{% if edit_mode %}编辑销售单 #{{ order.id }} — 支持跨货柜选择货物{% else %}新建销售单 — 支持跨货柜选择货物{% endif %}</div>
+    <div class="card-body">
+        <form method="post" id="salesForm">
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <label class="form-label">客户名称 <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <input type="text" class="form-control" name="customer_name" id="customerName" required placeholder="输入或从下方选择" list="customerList"{% if edit_mode %} value="{{ order.customer_name }}"{% endif %}>
+                        <datalist id="customerList">
+                            {% for c in customers %}
+                            <option value="{{ c.name }}" data-id="{{ c.id }}">{{ c.name }}</option>
+                            {% endfor %}
+                        </datalist>
+                    </div>
+                    <div class="mt-2">
+                        <select class="form-select form-select-sm" onchange="document.getElementById('customerName').value=this.value">
+                            <option value="">— 从已有客户选择 —</option>
+                            {% for c in customers %}
+                            <option value="{{ c.name }}">{{ c.name }}{% if c.phone %} ({{ c.phone }}){% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">订单日期</label>
+                    <input type="date" class="form-control" name="order_date"{% if edit_mode %} value="{{ order.order_date }}"{% else %} value="{{ now.strftime('%Y-%m-%d') }}"{% endif %}>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">销售人员</label>
+                    <div class="d-flex gap-1 align-items-start">
+                        <select class="form-select flex-grow-1" name="salesperson_select" id="salespersonSelect" onchange="onSalespersonChange(this)"{% if edit_mode %} style="display:none;"{% endif %}>
+                            <option value="">留空=公司</option>
+                            <option value="__custom__">✏️ 手动输入</option>
+                            {% for sp in salespeople %}
+                            <option value="{{ sp.name }}"{% if edit_mode and order.salesperson == sp.name %} selected{% endif %}>{{ sp.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <input type="text" class="form-control flex-grow-1" name="salesperson" id="salespersonInput" placeholder="输入姓名"{% if not edit_mode or not order.salesperson or edit_mode == false %} style="display:none;"{% endif %} value="{{ order.salesperson if edit_mode else '' }}">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="salespersonToggle" onclick="toggleSalespersonMode()" title="切换输入方式" style="white-space:nowrap;">
+                            <i class="bi bi-arrow-left-right"></i>
+                        </button>
+                    </div>
+                </div>
+                <script>
+                function onSalespersonChange(sel) {
+                    var input = document.getElementById('salespersonInput');
+                    if (sel.value === '__custom__') {
+                        sel.style.display = 'none';
+                        input.style.display = '';
+                        input.focus();
+                        sel.value = '';
+                    } else {
+                        input.value = sel.value;
+                    }
+                }
+                function toggleSalespersonMode() {
+                    var sel = document.getElementById('salespersonSelect');
+                    var input = document.getElementById('salespersonInput');
+                    if (sel.style.display === 'none') {
+                        sel.style.display = '';
+                        input.style.display = 'none';
+                        // Find matching option
+                        var match = sel.querySelector('option[value="' + input.value.replace(/"/g, '') + '"]');
+                        if (match) sel.value = input.value;
+                        else sel.value = '__custom__';
+                    } else {
+                        sel.style.display = 'none';
+                        input.style.display = '';
+                        input.value = sel.value === '__custom__' ? '' : sel.value;
+                        input.focus();
+                    }
+                }
+                </script>
+                <div class="col-md-3">
+                    <label class="form-label">备注</label>
+                    <input type="text" class="form-control" name="notes" placeholder="可选备注"{% if edit_mode %} value="{{ order.notes }}"{% endif %}>
+                </div>
+            </div>
+
+            <hr>
+            <h6 class="fw-bold mb-3">选择货物 <span class="text-muted small">（勾选后填写重量和售价）</span></h6>
+
+            <div id="goodsContainer">
+                {% for c in containers %}
+                {% if c.id in goods_list and goods_list[c.id] %}
+                <div class="card mb-3 border">
+                    <div class="card-header py-2 bg-light">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="containerAll_{{ c.id }}" onchange="toggleContainer(this, {{ c.id }})">
+                            <label class="form-check-label fw-bold" for="containerAll_{{ c.id }}">
+                                <i class="bi bi-box-seam"></i> {{ c.container_no }}
+                                {% if c.arrival_date %}
+                                <span class="text-muted small ms-2 fw-normal">到港：{{ c.arrival_date }}</span>
+                                {% endif %}
+                            </label>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-compact mb-0">
+                                <thead>
+                                    <tr>
+                                        <th style="width:30px"><i class="bi bi-check"></i></th>
+                                        <th>品名</th>
+                                        <th>规格</th>
+                                        <th>库存(kg)</th>
+                                        <th>重量(kg)</th>
+                                        <th>件数</th>
+                                        <th>单位</th>
+                                        <th>售价(¥/kg)</th>
+                                        <th>小计</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for g in goods_list[c.id] %}
+                                    <tr class="goods-row" data-cid="{{ c.id }}" data-gid="{{ g.id }}" data-price="{{ g.purchase_price }}" data-available="{{ g.quantity - g.sold_quantity }}">
+                                        <td><input type="checkbox" class="goods-check" data-cid="{{ c.id }}" onchange="toggleRow(this)"{% if edit_mode and c.id~'_'~g.id in selected_set %} checked{% endif %}></td>
+                                        <td><strong>{{ g.name }}</strong></td>
+                                        <td class="text-muted small">{{ g.spec or '-' }}</td>
+                                        <td><span class="badge bg-info">{{ g.quantity - g.sold_quantity }}kg</span></td>
+                                        <td>
+                                            <input type="number" class="form-control form-control-sm qty-input" style="width:80px" step="1" min="0" value="{% if edit_mode and c.id~'_'~g.id in selected_details %}{{ selected_details[c.id~'_'~g.id]['quantity'] }}{% endif %}" placeholder="kg"{% if not (edit_mode and c.id~'_'~g.id in selected_set) %} disabled{% endif %}>
+                                        </td>
+                                        <td>
+                                            <input type="number" class="form-control form-control-sm pieces-input" style="width:60px" min="0" value="{% if edit_mode and c.id~'_'~g.id in selected_details %}{{ selected_details[c.id~'_'~g.id]['pieces'] or 0 }}{% else %}0{% endif %}"{% if not (edit_mode and c.id~'_'~g.id in selected_set) %} disabled{% endif %}>
+                                        </td>
+                                        <td>
+                                            <select class="form-select form-select-sm unit-select" style="width:80px"{% if not (edit_mode and c.id~'_'~g.id in selected_set) %} disabled{% endif %}>
+                                                <option value="">—</option>
+                                                <option value="袋" {% if edit_mode and c.id~'_'~g.id in selected_details and selected_details[c.id~'_'~g.id]['unit']=='袋' %}selected{% endif %}>袋</option>
+                                                <option value="标准袋" {% if edit_mode and c.id~'_'~g.id in selected_details and selected_details[c.id~'_'~g.id]['unit']=='标准袋' %}selected{% endif %}>标准袋</option>
+                                                <option value="吨包" {% if edit_mode and c.id~'_'~g.id in selected_details and selected_details[c.id~'_'~g.id]['unit']=='吨包' %}selected{% endif %}>吨包</option>
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <input type="number" class="form-control form-control-sm price-input" style="width:90px" step="1" min="0" value="{% if edit_mode and c.id~'_'~g.id in selected_details %}{{ selected_details[c.id~'_'~g.id]['unit_price'] }}{% else %}{{ g.purchase_price }}{% endif %}"{% if not (edit_mode and c.id~'_'~g.id in selected_set) %} disabled{% endif %}>
+                                        </td>
+                                        <td class="row-subtotal fw-bold" style="color:var(--primary);">-</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                {% else %}
+                <div class="alert alert-info">暂无有库存的货物。请先添加货柜和货物。</div>
+                {% endfor %}
+            </div>
+
+            <div class="row g-3 mt-3">
+                <div class="col-6 col-md-3">
+                    <div class="stat-card p-3">
+                        <div class="text-muted small">已选货物</div>
+                        <div class="fw-bold fs-5"><span id="selectedCount">0</span> 项</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-card p-3">
+                        <div class="text-muted small">总重量</div>
+                        <div class="fw-bold fs-5"><span id="totalWeight">0</span> kg</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="stat-card p-3">
+                        <div class="text-muted small">订单总额</div>
+                        <div class="fw-bold fs-4 text-danger">¥<span id="totalAmount">0.00</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="hiddenFields"></div>
+
+            <hr>
+            {% if edit_mode %}<button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-save"></i> 保存修改</button>{% else %}<button type="submit" class="btn btn-success btn-lg"><i class="bi bi-cart-plus"></i> 创建销售单</button>{% endif %}
+            {% if edit_mode %}<a href="/sales/{{ order.id }}" class="btn btn-outline-secondary">取消</a>{% else %}<a href="/sales" class="btn btn-outline-secondary">取消</a>{% endif %}
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const hiddenContainer = document.getElementById('hiddenFields');
+
+    function toggleContainer(checkbox, cid) {
+        const rows = document.querySelectorAll(`.goods-check[data-cid="${cid}"]`);
+        rows.forEach(r => {
+            r.checked = checkbox.checked;
+            toggleRow(r);
+        });
+    }
+
+    function toggleRow(checkbox) {
+        const row = checkbox.closest('tr');
+        const qtyInput = row.querySelector('.qty-input');
+        const piecesInput = row.querySelector('.pieces-input');
+        const priceInput = row.querySelector('.price-input');
+        qtyInput.disabled = !checkbox.checked;
+        piecesInput.disabled = !checkbox.checked;
+        row.querySelector('.unit-select').disabled = !checkbox.checked;
+        priceInput.disabled = !checkbox.checked;
+        if (!checkbox.checked) {
+            qtyInput.value = '';
+            piecesInput.value = 0;
+        }
+        updateTotal();
+    }
+
+    function updateTotal() {
+        const rows = document.querySelectorAll('.goods-check:checked');
+        let total = 0;
+        let count = 0;
+        let weight = 0;
+        rows.forEach(cb => {
+            const row = cb.closest('tr');
+            const w = parseFloat(row.querySelector('.qty-input').value) || 0;
+            const price = parseFloat(row.querySelector('.price-input').value) || 0;
+            const subtotal = w * price;
+            const subEl = row.querySelector('.row-subtotal');
+            if (w > 0 && price > 0) {
+                total += subtotal;
+                count++;
+                weight += w;
+                subEl.textContent = '¥' + subtotal.toFixed(0);
+            } else {
+                subEl.textContent = '-';
+            }
+        });
+        document.getElementById('selectedCount').textContent = count;
+        document.getElementById('totalWeight').textContent = weight.toFixed(1);
+        document.getElementById('totalAmount').textContent = total.toFixed(0);
+    }
+
+    document.getElementById('salesForm').addEventListener('submit', function(e) {
+        hiddenContainer.innerHTML = '';
+        const rows = document.querySelectorAll('.goods-check:checked');
+        let hasItems = false;
+        rows.forEach(cb => {
+            const row = cb.closest('tr');
+            const gid = row.dataset.gid;
+            const cid = row.dataset.cid;
+            const w = parseFloat(row.querySelector('.qty-input').value) || 0;
+            const pcs = parseInt(row.querySelector('.pieces-input').value) || 0;
+            const price = parseFloat(row.querySelector('.price-input').value) || 0;
+            if (w > 0 && price > 0) {
+                hasItems = true;
+                hiddenContainer.innerHTML += `
+                    <input type="hidden" name="goods_id[]" value="${gid}">
+                    <input type="hidden" name="container_id[]" value="${cid}">
+                    <input type="hidden" name="weight[]" value="${w}">
+                    <input type="hidden" name="pieces[]" value="${pcs}">
+                    <input type="hidden" name="unit[]" value="${row.querySelector('.unit-select').value}">
+                    <input type="hidden" name="unit_price[]" value="${price}">
+                `;
+            }
+        });
+        if (!hasItems) {
+            e.preventDefault();
+            alert('请至少选择一种货物并填写重量和售价。');
+        }
+    });
+
+    // Auto-select customer in dropdown when editing
+    (function() {
+        var nameInput = document.getElementById('customerName');
+        if (nameInput && nameInput.value) {
+            var sel = document.querySelector('select[onchange*="customerName"]');
+            if (sel) {
+                for (var i = 0; i < sel.options.length; i++) {
+                    if (sel.options[i].value === nameInput.value) {
+                        sel.selectedIndex = i;
+                        break;
+                    }
+                }
+            }
+        }
+    })();
+
+    document.querySelectorAll('.qty-input, .price-input').forEach(el => {
+        el.addEventListener('input', updateTotal);
+    });
+
+    document.querySelectorAll('.qty-input').forEach(el => {
+        el.addEventListener('blur', function() {
+            const row = this.closest('tr');
+            const maxAvail = parseFloat(row.dataset.available) || 0;
+            const val = parseFloat(this.value) || 0;
+            if (val > maxAvail) {
+                this.value = maxAvail;
+                updateTotal();
+            }
+        });
+    });
+</script>
+{% endblock %}

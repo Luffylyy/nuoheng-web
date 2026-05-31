@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block page_title %}{{ '编辑货柜' if container else '新增货柜' }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">{{ '编辑货柜' if container else '新增货柜' }}</div>
+    <div class="card-body">
+        <form method="post" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">货柜号</label>
+                <input type="text" class="form-control" name="container_no" value="{{ container.container_no if container else '' }}" placeholder="留空则默认使用卸柜日期">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">卸柜日期</label>
+                <input type="date" class="form-control" name="arrival_date" value="{{ container.arrival_date if container else '' }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">状态</label>
+                <select class="form-select" name="status">
+                    <option value="在途" {% if container and container.status=='在途' %}selected{% endif %}>在途</option>
+                    <option value="已入库" {% if container and container.status=='已入库' %}selected{% endif %}>已入库</option>
+                    <option value="已售罄" {% if container and container.status=='已售罄' %}selected{% endif %}>已售罄</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">备注</label>
+                <input type="text" class="form-control" name="notes" value="{{ container.notes if container else '' }}">
+            </div>
+
+            <!-- Groups: Multi-select -->
+            <div class="col-12">
+                <hr>
+                <h6 class="fw-bold">参与小组</h6>
+                <div class="row">
+                    {% for g in groups %}
+                    <div class="col-md-6 col-12 mb-2">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="group_ids[]" value="{{ g.id }}"
+                                   id="group_{{ g.id }}"
+                                   {% if container and g.id in selected_ids %}checked{% endif %}>
+                            <label class="form-check-label" for="group_{{ g.id }}">
+                                <strong>{{ g.name }}</strong>
+                                {% if g.members_str %}<span class="text-muted small">（{{ g.members_str }}）</span>{% endif %}
+                            </label>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="col-12 text-muted small">暂无小组，请先 <a href="/groups/add">新建小组</a></div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="col-12">
+                <hr>
+                <button type="submit" class="btn btn-primary">{{ '保存修改' if container else '创建货柜' }}</button>
+                <a href="/containers" class="btn btn-outline-secondary">取消</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

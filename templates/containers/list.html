@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block page_title %}库存管理{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>库存管理</span>
+        <a href="/containers/add" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> 新增货柜</a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>货柜号</th>
+                        <th>卸柜日期</th>
+                        <th>货物种类</th>
+                        <th>总数量</th>
+                        <th>货物成本</th>
+                        <th>杂费</th>
+                        <th>小组</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in containers %}
+                    <tr>
+                        <td><a href="/containers/{{ c.id }}" class="fw-bold">{{ c.container_no }}</a></td>
+                        <td>{{ c.arrival_date or '-' }}</td>
+                        <td>{{ c.goods_count }}</td>
+                        <td>{{ c.total_qty or 0 }}</td>
+                        <td>¥{{ '%.0f'|format(c.goods_cost or 0) }}</td>
+                        <td>¥{{ '%.0f'|format(c.extra_cost or 0) }}</td>
+                        <td>
+                            {% if c.groups_str %}
+                                {% for p in c.groups_str.split('、') %}
+                                <span class="badge bg-secondary me-1">{{ p }}</span>
+                                {% endfor %}
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-{{ 'success' if c.status=='已售罄' else 'warning' if c.status=='在途' else 'primary' }}">
+                                {{ c.status }}
+                            </span>
+                        </td>
+                        <td class="text-nowrap">
+                            <a href="/containers/{{ c.id }}" class="btn btn-sm btn-outline-info"><i class="bi bi-eye"></i></a>
+                            <a href="/containers/{{ c.id }}/edit" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                            <form method="post" action="/containers/{{ c.id }}/delete" style="display:inline" onsubmit="return confirm('确定删除该货柜及其所有货物和费用记录？')">
+                                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="9" class="text-center text-muted py-4">暂无货柜</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

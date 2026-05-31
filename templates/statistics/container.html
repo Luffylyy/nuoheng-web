@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block page_title %}按货柜统计{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">货柜盈亏汇总</div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>货柜</th>
+                        <th>卸柜日期</th>
+                        <th>货物成本</th>
+                        <th>杂费</th>
+                        <th>总成本</th>
+                        <th>销售额</th>
+                        <th>利润</th>
+                        <th>利润率</th>
+                        <th>进度</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% set ns = namespace(total_goods=0, total_extra=0, total_cost=0, total_sales=0, total_profit=0) %}
+                    {% for c in containers %}
+                    {% set goods_cost = c.goods_cost or 0 %}
+                    {% set extra_cost = c.extra_cost or 0 %}
+                    {% set total_cost = goods_cost + extra_cost %}
+                    {% set sales = c.sales_amount or 0 %}
+                    {% set profit = sales - total_cost %}
+                    {% set ns.total_goods = ns.total_goods + goods_cost %}
+                    {% set ns.total_extra = ns.total_extra + extra_cost %}
+                    {% set ns.total_cost = ns.total_cost + total_cost %}
+                    {% set ns.total_sales = ns.total_sales + sales %}
+                    {% set ns.total_profit = ns.total_profit + profit %}
+                    <tr>
+                        <td><a href="/containers/{{ c.id }}" class="fw-bold">{{ c.container_no }}</a></td>
+                        <td>{{ c.arrival_date or '-' }}</td>
+                        <td>¥{{ '%.0f'|format(goods_cost) }}</td>
+                        <td>¥{{ '%.0f'|format(extra_cost) }}</td>
+                        <td class="fw-bold">¥{{ '%.0f'|format(total_cost) }}</td>
+                        <td>¥{{ '%.0f'|format(sales) }}</td>
+                        <td class="fw-bold text-{{ 'success' if profit >= 0 else 'danger' }}">
+                            ¥{{ '%.0f'|format(profit) }}
+                        </td>
+                        <td>
+                            {% if total_cost > 0 %}
+                            <span class="badge bg-{{ 'success' if profit/total_cost >= 0 else 'danger' }}">
+                                {{ '%.1f'|format(profit/total_cost*100) }}%
+                            </span>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if c.total_qty and c.total_qty > 0 %}
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="progress" style="height:6px;width:80px;">
+                                    <div class="progress-bar bg-{{ 'success' if (c.sold_qty or 0)/c.total_qty >= 0.8 else 'warning' if (c.sold_qty or 0)/c.total_qty >= 0.3 else 'primary' }}" 
+                                         style="width:{{ ((c.sold_qty or 0)/c.total_qty*100)|round }}%">
+                                    </div>
+                                </div>
+                                <small class="text-muted" style="white-space:nowrap;">{{ c.sold_qty or 0 }}/{{ c.total_qty }}</small>
+                            </div>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="9" class="text-center text-muted py-4">暂无货柜数据</td></tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="table-dark fw-bold">
+                        <td colspan="2">合计</td>
+                        <td>¥{{ '%.0f'|format(ns.total_goods) }}</td>
+                        <td>¥{{ '%.0f'|format(ns.total_extra) }}</td>
+                        <td>¥{{ '%.0f'|format(ns.total_cost) }}</td>
+                        <td>¥{{ '%.0f'|format(ns.total_sales) }}</td>
+                        <td class="text-{{ 'success' if ns.total_profit >= 0 else 'danger' }}">¥{{ '%.0f'|format(ns.total_profit) }}</td>
+                        <td>
+                            {% if ns.total_cost > 0 %}
+                            <span class="badge bg-{{ 'success' if ns.total_profit/ns.total_cost >= 0 else 'danger' }}">
+                                {{ '%.1f'|format(ns.total_profit/ns.total_cost*100) }}%
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block page_title %}客户管理{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>客户列表</span>
+        <a href="/customers/add" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> 新增客户</a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead>
+                    <tr>
+                        <th>客户名称</th>
+                        <th>电话</th>
+                        <th>备注</th>
+                        <th>销售单数</th>
+                        <th>总销售额</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in customers %}
+                    <tr>
+                        <td style="font-weight:600;">{{ c.name }}</td>
+                        <td>{{ c.phone or '-' }}</td>
+                        <td class="text-muted small">{{ c.notes or '-' }}</td>
+                        <td>{{ c.order_count }}</td>
+                        <td class="fw-bold">¥{{ '%.0f'|format(c.total_sales or 0) }}</td>
+                        <td>
+                            <a href="/customers/{{ c.id }}/edit" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> 编辑</a>
+                            <form method="post" action="/customers/{{ c.id }}/delete" style="display:inline" onsubmit="return confirm('确定删除客户「{{ c.name }}」？')">
+                                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> 删除</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="text-center text-muted py-4">暂无客户，点击上方按钮新增</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

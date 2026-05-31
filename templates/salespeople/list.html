@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block page_title %}销售人管理{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>销售人列表</span>
+        <a href="/salespeople/add" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> 新增销售人</a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead>
+                    <tr>
+                        <th>姓名</th>
+                        <th>电话</th>
+                        <th>备注</th>
+                        <th>销售单数</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sp in salespeople %}
+                    <tr>
+                        <td style="font-weight:600;">{{ sp.name }}</td>
+                        <td>{{ sp.phone or '-' }}</td>
+                        <td class="text-muted small">{{ sp.notes or '-' }}</td>
+                        <td>{{ sp.order_count }}</td>
+                        <td>
+                            <a href="/salespeople/{{ sp.id }}/edit" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> 编辑</a>
+                            <form method="post" action="/salespeople/{{ sp.id }}/delete" style="display:inline" onsubmit="return confirm('确定删除销售人「{{ sp.name }}」？')">
+                                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> 删除</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" class="text-center text-muted py-4">暂无销售人，点击上方按钮新增</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

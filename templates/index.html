@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% block page_title %}仪表盘{% endblock %}
+
+{% block content %}
+<!-- ─── Top Metrics ─── -->
+<div class="row g-3 mb-4 stat-row">
+    <div class="col-6 col-md-3 stat-col">
+        <div class="stat-card stat-card-blue">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="label">库存总价值</div>
+                    <div class="number">¥{{ '%.0f'|format(total_stock_value) }}</div>
+                    <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.3rem;">{{ total_goods }} 种 · {{ total_stock_qty }}kg</div>
+                </div>
+                <i class="bi bi-box-seam stat-icon" style="color:var(--primary);"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 stat-col">
+        <div class="stat-card stat-card-green">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="label">销售额</div>
+                    <div class="number">¥{{ '%.0f'|format(total_sales_amount) }}</div>
+                    <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.3rem;">{{ confirmed_orders }} 笔已确认</div>
+                </div>
+                <i class="bi bi-graph-up-arrow stat-icon" style="color:var(--success);"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 stat-col">
+        <div class="stat-card stat-card-cyan">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="label">货柜</div>
+                    <div class="number">{{ container_count }}</div>
+                    <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.3rem;">
+                        {% for g in partner_groups[:3] %}
+                        <span class="badge bg-secondary" style="font-size:0.65rem;margin-right:2px;">{{ g.group_name }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                <i class="bi bi-truck stat-icon" style="color:var(--info);"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 stat-col">
+        <div class="stat-card stat-card-purple">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="label">销售单</div>
+                    <div class="number">{{ order_count }}</div>
+                    <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.3rem;">{{ pending_orders }} 笔待确认</div>
+                </div>
+                <i class="bi bi-receipt stat-icon" style="color:#7c3aed;"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <!-- ─── 库存 TOP 8 ─── -->
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header">
+                <span><i class="bi bi-bar-chart-fill" style="color:var(--success);margin-right:0.4rem;"></i> 库存排名</span>
+                <a href="/inventory" class="btn btn-sm btn-outline-primary">查看全部</a>
+            </div>
+            <div class="card-body" style="padding:0.75rem 1.25rem;">
+                {% if top_stocked %}
+                <div>
+                    {% for g in top_stocked %}
+                    <div class="d-flex align-items-center py-2" style="border-bottom:1px solid var(--border-light);">
+                        <div style="flex:1;min-width:0;">
+                            <div style="font-weight:600;font-size:0.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ g.name }}</div>
+                            <div style="font-size:0.72rem;color:var(--text-muted);">{{ g.container_no }}</div>
+                        </div>
+                        <div style="width:120px;margin:0 1rem;">
+                            <div class="progress" style="height:4px;">
+                                <div class="progress-bar bg-success" role="progressbar"
+                                     style="width:{{ [g.remaining / 2, 100]|min }}%;border-radius:4px;"></div>
+                            </div>
+                        </div>
+                        <div style="font-weight:700;font-size:0.9rem;text-align:right;white-space:nowrap;">{{ g.remaining }}kg</div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-4">暂无数据</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── 快捷操作 ─── -->
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-lightning-fill" style="color:var(--warning);margin-right:0.4rem;"></i> 快捷操作
+            </div>
+            <div class="card-body" style="padding:1rem 1.25rem;">
+                <div class="quick-actions">
+                    <a href="/containers/add" class="btn btn-outline-primary">
+                        <i class="bi bi-plus-lg"></i><br><span>新增货柜</span>
+                    </a>
+                    <a href="/sales/add" class="btn btn-outline-success">
+                        <i class="bi bi-cart-plus"></i><br><span>新建销售单</span>
+                    </a>
+                    <a href="/inventory" class="btn btn-outline-info">
+                        <i class="bi bi-grid"></i><br><span>产品总览</span>
+                    </a>
+                    <a href="/statistics/container" class="btn btn-outline-secondary">
+                        <i class="bi bi-graph-up"></i><br><span>统计报表</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- ─── 最近货柜 ─── -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <span><i class="bi bi-clock-history" style="margin-right:0.4rem;"></i> 最近货柜</span>
+                <a href="/containers" class="btn btn-sm btn-outline-primary">全部</a>
+            </div>
+            <div class="card-body p-0">
+                <table class="table mb-0">
+                    <thead>
+                        <tr>
+                            <th>货柜</th>
+                            <th>卸柜日期</th>
+                            <th>状态</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in containers %}
+                        <tr>
+                            <td><a href="/containers/{{ c.id }}" style="font-weight:600;">{{ c.container_no }}</a></td>
+                            <td style="color:var(--text-secondary);">{{ c.arrival_date or '-' }}</td>
+                            <td><span class="badge bg-{{ 'success' if c.status=='已售罄' else 'warning' if c.status=='在途' else 'primary' }}">{{ c.status }}</span></td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="3" class="text-center text-muted py-4">暂无</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── 最近销售 ─── -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <span><i class="bi bi-receipt" style="margin-right:0.4rem;"></i> 最近销售</span>
+                <a href="/sales" class="btn btn-sm btn-outline-primary">全部</a>
+            </div>
+            <div class="card-body p-0">
+                <table class="table mb-0">
+                    <thead>
+                        <tr>
+                            <th>客户</th>
+                            <th>日期</th>
+                            <th>金额</th>
+                            <th>状态</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in recent_sales %}
+                        <tr>
+                            <td><a href="/sales/{{ s.id }}" style="font-weight:600;">{{ s.customer_name }}</a></td>
+                            <td style="color:var(--text-secondary);">{{ s.order_date or '-' }}</td>
+                            <td style="font-weight:600;">¥{{ '%.0f'|format(s.final_total if s.final_total != None else s.total_amount) }}</td>
+                            <td>
+                                {% if s.status == '已确认' %}
+                                <span class="badge bg-success">已确认</span>
+                                {% else %}
+                                <span class="badge bg-warning text-dark">草稿</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center text-muted py-4">暂无</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block page_title %}商品管理{% endblock %}
+
+{% block scripts %}
+<script>
+function editNotes(id) {
+    document.getElementById('notes_display_' + id).style.display = 'none';
+    document.getElementById('notes_form_' + id).style.display = 'flex';
+}
+function cancelNotes(id) {
+    document.getElementById('notes_display_' + id).style.display = '';
+    document.getElementById('notes_form_' + id).style.display = 'none';
+}
+</script>
+<style>
+.inv-table th { font-size: 0.7rem; padding: 4px 6px !important; white-space: nowrap; }
+.inv-table td { font-size: 0.78rem; padding: 3px 6px !important; vertical-align: middle; }
+.inv-table .preview-img { width: 32px; height: 32px; object-fit: cover; border-radius: 3px; }
+.inv-table .progress { height: 6px !important; }
+.inv-table tbody tr:hover { background: #f0f4ff; }
+</style>
+{% endblock %}
+
+{% block topbar_extra %}
+<span class="text-muted small">全部货柜的产品汇总</span>
+{% endblock %}
+
+{% block content %}
+<!-- Summary Cards -->
+<div class="row g-2 mb-3">
+    <div class="col-3 col-md-3">
+        <div class="stat-card stat-card-blue p-2">
+            <div class="label small">产品</div>
+            <div class="number fs-5">{{ goods|length }}</div>
+        </div>
+    </div>
+    <div class="col-3 col-md-3">
+        <div class="stat-card p-2">
+            <div class="label small">总库存</div>
+            <div class="number fs-5">{{ total_qty }}kg</div>
+        </div>
+    </div>
+    <div class="col-3 col-md-3">
+        <div class="stat-card stat-card-green p-2">
+            <div class="label small">已售</div>
+            <div class="number fs-5">{{ total_sold }}kg</div>
+        </div>
+    </div>
+    <div class="col-3 col-md-3">
+        <div class="stat-card stat-card-red p-2">
+            <div class="label small">成本</div>
+            <div class="number fs-5">¥{{ '%.0f'|format(total_cost) }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+    <span class="text-muted small fw-bold">库存筛选：</span>
+    <a href="/inventory?stock=all" class="btn btn-sm {{ 'btn-primary' if stock_filter == 'all' else 'btn-outline-secondary' }}">全部</a>
+    <a href="/inventory?stock=instock" class="btn btn-sm {{ 'btn-primary' if stock_filter == 'instock' else 'btn-outline-secondary' }}">有库存</a>
+    <a href="/inventory?stock=low" class="btn btn-sm {{ 'btn-primary' if stock_filter == 'low' else 'btn-outline-secondary' }}">低库存(≤30%)</a>
+    <a href="/inventory?stock=soldout" class="btn btn-sm {{ 'btn-primary' if stock_filter == 'soldout' else 'btn-outline-secondary' }}">已售罄</a>
+    <span class="text-muted small fw-bold ms-2">货柜：</span>
+    <select class="form-select form-select-sm" style="width:auto;max-width:160px;" onchange="location.href='/inventory?stock={{ stock_filter }}&container_id='+this.value">
+        <option value="">全部货柜</option>
+        {% for c in containers %}
+        <option value="{{ c.id }}" {% if container_id|string==c.id|string %}selected{% endif %}>{{ c.container_no }}</option>
+        {% endfor %}
+    </select>
+</div>
+
+<!-- Products Table -->
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive" style="max-height:75vh;overflow-y:auto;">
+            <table class="table mb-0 inv-table">
+                <thead>
+                    <tr>
+                        <th style="width:36px;"></th>
+                        <th>品名</th>
+                        <th>规格</th>
+                        <th>进价</th>
+                        <th>总重</th>
+                        <th>已售</th>
+                        <th>剩余</th>
+                        <th>进度</th>
+                        <th>备注</th>
+                        <th>货柜</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for g in goods %}
+                    <tr>
+                        <td>
+                            {% if g.image_path %}
+                            <a href="/{{ g.image_path }}" target="_blank">
+                                <img src="/{{ g.image_path }}" class="preview-img" alt="">
+                            </a>
+                            {% else %}
+                            <form method="post" action="/goods/{{ g.id }}/upload-image" enctype="multipart/form-data">
+                                <label class="btn btn-sm btn-outline-info py-0 px-1 mb-0" title="上传" style="cursor:pointer;font-size:0.6rem;">
+                                    +
+                                    <input type="file" name="image" accept="image/*" style="display:none;" onchange="this.form.submit()">
+                                </label>
+                            </form>
+                            {% endif %}
+                        </td>
+                        <td><strong>{{ g.name }}</strong></td>
+                        <td class="text-muted">{{ g.spec or '-' }}</td>
+                        <td>¥{{ '%.0f'|format(g.purchase_price) }}</td>
+                        <td>{{ g.quantity }}</td>
+                        <td class="text-{{ 'success' if g.sold_quantity > 0 else 'muted' }}">{{ g.sold_quantity or 0 }}</td>
+                        <td class="fw-bold text-{{ 'primary' if (g.quantity - g.sold_quantity) > 0 else 'muted' }}">
+                            {{ g.quantity - g.sold_quantity }}
+                        </td>
+                        <td style="min-width:70px;">
+                            {% if g.quantity > 0 %}
+                            {% set pct = (g.sold_quantity/g.quantity*100)|round %}
+                            <div class="d-flex align-items-center gap-1">
+                                <div class="progress flex-grow-1">
+                                    <div class="progress-bar bg-{{ 'success' if pct >= 80 else 'warning' if pct >= 30 else 'primary' }}"
+                                         style="width:{{ pct }}%"></div>
+                                </div>
+                                <small class="text-muted" style="font-size:0.65rem;">{{ pct }}%</small>
+                            </div>
+                            {% endif %}
+                        </td>
+                        <td style="max-width:100px;">
+                            <div class="d-flex align-items-center gap-1">
+                                <span class="text-muted" style="font-size:0.7rem;cursor:pointer;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" id="notes_display_{{ g.id }}" onclick="editNotes({{ g.id }})" title="点击编辑">{{ g.notes or '—' }}</span>
+                                <form method="post" action="/goods/{{ g.id }}/update-notes" id="notes_form_{{ g.id }}" style="display:none;" class="d-flex gap-1">
+                                    <input type="text" class="form-control form-control-sm" name="notes" value="{{ g.notes or '' }}" style="width:70px;font-size:0.7rem;">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary py-0 px-1" style="font-size:0.6rem;"><i class="bi bi-check"></i></button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" onclick="cancelNotes({{ g.id }})" style="font-size:0.6rem;"><i class="bi bi-x"></i></button>
+                                </form>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge bg-{{ 'success' if g.container_status=='已售罄' else 'warning' if g.container_status=='在途' else 'primary' }}" style="font-size:0.65rem;">
+                                {{ g.container_no }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="10" class="text-center text-muted py-4">暂无产品数据</td></tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="table-light fw-bold small">
+                        <td colspan="4" class="text-end">合计：</td>
+                        <td>{{ total_qty }} kg</td>
+                        <td>{{ total_sold }} kg</td>
+                        <td>{{ total_qty - total_sold }} kg</td>
+                        <td colspan="3">成本：¥{{ '%.0f'|format(total_cost) }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

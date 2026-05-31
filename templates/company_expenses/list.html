@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block page_title %}公司开支{% endblock %}
+
+{% block content %}
+<!-- Filters -->
+<div class="card mb-3">
+    <div class="card-header"><i class="bi bi-funnel"></i> 筛选条件</div>
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">开始日期</label>
+                <input type="date" class="form-control" name="date_from" value="{{ date_from }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">截止日期</label>
+                <input type="date" class="form-control" name="date_to" value="{{ date_to }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">类别</label>
+                <select class="form-select" name="category_id">
+                    <option value="">全部</option>
+                    {% for c in categories %}
+                    <option value="{{ c.id }}" {% if category_id|string==c.id|string %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search"></i> 查询</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Summary -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4">
+        <div class="stat-card stat-card-red">
+            <div class="label">筛选范围内总额</div>
+            <div class="number">¥{{ '%.0f'|format(total_amount) }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4">
+        <div class="stat-card">
+            <div class="label">支出类别</div>
+            <div class="number">{{ cat_totals|length }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4">
+        <div class="stat-card stat-card-purple">
+            <div class="label">记录数</div>
+            <div class="number">{{ expenses|length }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Category Breakdown -->
+{% if cat_totals %}
+<div class="card mb-3">
+    <div class="card-header">类别汇总</div>
+    <div class="card-body py-2">
+        <div class="row g-1">
+            {% for cat, amt in cat_totals.items() %}
+            <div class="col-6 col-md-3">
+                <div class="d-flex justify-content-between py-1 px-2 rounded" style="background:#f8f9fc;">
+                    <span class="small">{{ cat }}</span>
+                    <span class="small fw-bold">¥{{ '%.0f'|format(amt) }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Expense List -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>开支明细</span>
+        <a href="/company-expenses/add" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> 新增开支</a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive" style="max-height:60vh;overflow-y:auto;">
+            <table class="table table-compact table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>日期</th>
+                        <th>类别</th>
+                        <th>小组</th>
+                        <th>金额</th>
+                        <th>备注</th>
+                        <th>凭证</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in expenses %}
+                    <tr>
+                        <td>{{ e.date }}</td>
+                        <td><span class="badge bg-primary">{{ e.category_name }}</span></td>
+                        <td>{% if e.group_name %}<span class="badge bg-secondary">{{ e.group_name }}</span>{% else %}<span class="text-muted small">-</span>{% endif %}</td>
+                        <td class="fw-bold">¥{{'%.0f'|format(e.amount) }}</td>
+                        <td class="text-muted small" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ e.notes or '-' }}</td>
+                        <td>
+                            {% if e.image_path %}
+                            <a href="/{{ e.image_path }}" target="_blank">
+                                <img src="/{{ e.image_path }}" class="preview-img" alt="凭证">
+                            </a>
+                            {% else %}
+                            <span class="text-muted small">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-nowrap">
+                            <a href="/company-expenses/{{ e.id }}/edit" class="btn btn-sm btn-outline-primary py-0">编辑</a>
+                            <form method="post" action="/company-expenses/{{ e.id }}/delete" style="display:inline" onsubmit="return confirm('确定删除该笔开支？')">
+                                <button class="btn btn-sm btn-outline-danger py-0">删除</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="8" class="text-center text-muted py-4">暂无开支记录</td></tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="table-light fw-bold">
+                        <td colspan="2" class="text-end">合计：</td>
+                        <td>¥{{ '%.0f'|format(total_amount) }}</td>
+                        <td colspan="3"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
